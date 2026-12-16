@@ -1,0 +1,296 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{kraft}{HTML}{8F5216}
+\hypersetup{
+  pdftitle={PackPro, Planning Wholesale Locations in Rivemont},
+  pdfauthor={Mia HALLAGE, Adriana RIZK, Toscane CESBRON-DARNAUD, Yassine ERRAJI},
+  colorlinks=true, linkcolor=kraft
+}
+\graphicspath{{figures/}}
+\setcounter{secnumdepth}{0}
+\titleformat{\section}{\Large\bfseries\color{kraft}}{}{0em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.3em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.15em}
+\captionsetup{labelsep=period, font=small, labelfont=bf, skip=4pt}
+\setlist{itemsep=0.2em, topsep=0.25em, leftmargin=1.5em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\textfloatsep}{0.9em}
+\setlength{\intextsep}{0.8em}
+
+\newcommand{\dist}{\mathrm{dist}}
+\newcommand{\eur}{\texteuro}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries PackPro: Planning Wholesale Locations in Rivemont}\\[0.4em]
+  {\large Final submission}\\[0.7em]
+  Decision Analytics in the AI Era, Professor Diego Delle Donne\\[0.2em]
+  Team H: Mia HALLAGE, Adriana RIZK, Toscane CESBRON-DARNAUD, Yassine ERRAJI\\[0.8em]
+  {\small \hyperlink{intro}{Introduction} \enspace\textbar\enspace \hyperlink{one}{Stage 1} \enspace\textbar\enspace \hyperlink{two}{Stage 2} \enspace\textbar\enspace \hyperlink{compare}{Comparing the stages} \enspace\textbar\enspace \hyperlink{advice}{Our advice to PackPro}}
+\end{center}
+
+\hypertarget{intro}{}
+\section{Introduction}
+
+PackPro sells boxes, tape and labels to small and medium-sized businesses, who come to its stores to collect them. It wants to enter Rivemont, a city where it has no store yet. It has a budget of \eur1,100,000, 12 candidate sites and a list of 150 potential clients. We must choose which sites to open, make each store small or large, and decide which clients it serves. The goal is to capture as much weekly demand as possible.
+
+Any shopkeeper would recognise the difficulty. Clients buy less when the store is far, but we only know how far it is once we have chosen the store. Demand depends on the decision, and the decision depends on demand.
+
+We answer in two stages, with the help of 1,400 past clients from other cities. Stage 1 fits one demand model for everyone. Stage 2 separates loyal clients from the others, because they turn out to behave very differently. Each stage has its own notebook with the full code.
+
+\textbf{Our recommendation is to open S03, S05, S08 and S09, all as small stores.} The plan costs \eur990,000, serves 146 clients and captures about 11,860 units a week. That is 2.7\% more demand than the Stage 1 plan for \eur105,000 less.
+
+\hypertarget{one}{}
+\section{Stage 1. One demand model for every client}
+
+\subsection{Predicting demand}
+
+We predict weekly demand from the number of employees, the surface, the age of the firm, its monthly transactions, its purchasing staff and the distance to the store. We leave out the two best predictors, the number of products purchased and the loyalty card. Their correlation with demand is around 0.95, but a client who has never bought from PackPro has neither. We also drop the coordinates, since a position in another city says nothing about Rivemont.
+
+We compared four linear regressions with five-fold cross-validation. OLS, Ridge and Lasso all miss by 25.35 units on average and Huber by 25.28, against 56.73 if we always predict the mean. The gap between them is too small to matter, so we kept the simplest one, OLS. Figure~\ref{fig:demand} shows what it learned. Big and busy clients buy more, and each extra unit of distance costs 0.42 units a week.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.485\textwidth]{distance}\hfill
+  \includegraphics[width=0.495\textwidth]{drivers}
+  \caption{Demand and distance for past clients (left) and what drives demand in the regression (right).}
+  \label{fig:demand}
+\end{figure}
+
+\subsection{Dealing with distance}
+
+The 12 sites are fixed, so we predict the demand of each client $i$ at each site $j$ before optimising
+\[
+  d_{ij} = \max\bigl\{0,\ \hat f(u_i, \dist_{ij})\bigr\}, \qquad \dist_{ij} = |x_i - X_j| + |y_i - Y_j|,
+\]
+where $u_i$ is the profile of client $i$. Choosing a store for a client now also chooses the distance. Negative predictions become zero before the optimisation starts, which concerns 15\% of the 1,800 pairs. The model below receives a simple table of numbers and stays linear.
+
+\subsection{Optimisation model}
+
+Let $I$ be the clients, $J$ the sites and $K$ the two formats. Opening site $j$ with format $k$ costs $c_{jk}$ and gives a weekly capacity $Q_{jk}$, and $B$ is the budget. The binary variable $z_{jk}$ equals 1 if site $j$ opens with format $k$, and $a_{ij}$ equals 1 if client $i$ is served by site $j$.
+\begin{align*}
+  \max \quad & \sum_{i \in I} \sum_{j \in J} d_{ij}\, a_{ij} && \text{captured demand} \\
+  \text{s.t.} \quad
+  & \sum_{k \in K} z_{jk} \le 1 \quad \forall j && \text{at most one format per site} \\
+  & \sum_{j \in J} \sum_{k \in K} c_{jk}\, z_{jk} \le B && \text{budget} \\
+  & \sum_{j \in J} a_{ij} \le 1 \quad \forall i && \text{at most one store per client} \\
+  & a_{ij} \le \sum_{k \in K} z_{jk} \quad \forall i, j && \text{only open stores serve clients} \\
+  & \sum_{i \in I} d_{ij}\, a_{ij} \le \sum_{k \in K} Q_{jk}\, z_{jk} \quad \forall j && \text{capacity} \\
+  & z_{jk},\ a_{ij} \in \{0,1\}
+\end{align*}
+The model has 1,824 binary variables and 1,975 constraints. Gurobi solves it to optimality in under a second.
+
+\subsection{Results}
+
+\begin{figure}[ht]
+  \begin{minipage}[c]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{stage_1_plan}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.53\textwidth}
+    \centering
+    \small
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{llrrrr}
+      \toprule
+      Site & Format & Cost (\eur) & Clients & Demand & Filled \\
+      \midrule
+      S01 & Small & 225,000 & 13 & 1,881 & 48\% \\
+      S03 & Small & 250,000 & 41 & 2,360 & 66\% \\
+      S05 & Small & 240,000 & 31 & 1,984 & 53\% \\
+      S07 & Large & 380,000 & 53 & 5,555 & 95\% \\
+      \midrule
+      Total & & 1,095,000 & 138 & 11,779 & \\
+      \bottomrule
+    \end{tabular}
+
+    \vspace{0.8em}
+    \includegraphics[width=0.94\textwidth]{budget}
+  \end{minipage}
+  \caption{The Stage 1 plan (left), its stores (top right) and the demand captured with other budgets (bottom right).}
+  \label{fig:stage1}
+\end{figure}
+
+The plan opens S01, S03 and S05 as small stores and S07 as a large one (Figure~\ref{fig:stage1}). Three things stand out.
+
+\begin{itemize}
+  \item \textbf{Nobody is sent to a second choice.} Every served client goes to its nearest open store.
+  \item \textbf{The 12 clients left out are too small, not too far.} They have 43 employees on average against 245 for the others, and some sit right next to S03. The model expects them to buy nothing.
+  \item \textbf{The last euros buy very little.} Three small stores for \eur735,000 already capture 97\% of this demand. With \eur990,000, S08 and S09 could replace S01 and S07 for a loss of only 70 units a week.
+\end{itemize}
+
+\subsection{Difficulties and assumptions}
+
+The main difficulty was distance, which we solved by predicting all the pairs in advance. The second one is still open. The regression misses by 25 units for clients who buy 80 on average, and Figure~\ref{fig:demand} shows why. Past clients form two separate clouds and our line runs through the empty space between them.
+
+We assume that demand depends only on the client's profile and its distance to the store that serves it, that PackPro assigns each client to one store at most, that stores do not compete, and that what we observe in other cities holds in Rivemont.
+
+\hypertarget{two}{}
+\section{Stage 2. Two kinds of clients, two demand models}
+
+\subsection{What the loyalty card tells us}
+
+The card explains the two clouds (Figure~\ref{fig:groups}, left). Loyal clients buy five times more, are easier to predict and barely react to distance. They live only slightly closer to their store, but they are almost twice as big.
+
+\begin{center}
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    & Clients & Average demand & Standard deviation & Lost per unit of distance & Employees \\
+    \midrule
+    Loyal & 649 & 141.1 & 19.1 & 0.09 & 319 \\
+    Not loyal & 751 & 27.2 & 18.3 & 0.44 & 166 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.48\textwidth]{two_clouds}\hfill
+  \includegraphics[width=0.49\textwidth]{cutoff}
+  \caption{Both groups against distance (left) and the two ways we tried to model distance without the card (right).}
+  \label{fig:groups}
+\end{figure}
+
+\subsection{One regression per group}
+
+We fit the Stage 1 regression on each group. For clients without the card, demand falls fast and then stays near zero, which a straight line cannot follow. We therefore stop counting distance at 40 for this group. Its average miss goes from 8.95 units to 7.25, and any cutoff between 35 and 45 does almost as well. The cutoff does not help with loyal clients, so they keep the straight line and an average miss of 7.32. This is the one thing we added to the prediction method of our first submission.
+
+\subsection{Guessing who will take the card}
+
+New clients have no card yet, so a classifier has to guess. A linear SVM is right for 85.7\% of past clients it has not seen. Decision trees of depth 2 to 5 stay between 80.9\% and 83.6\%, and always answering \emph{not loyal} gives 53.6\%. We chose the SVM for its accuracy and because it always takes distance into account, while our tree of depth 3 ignores it.
+
+Loyalty depends on distance as well, so we treat it like demand. We guess the loyalty $\ell_{ij}$ of every pair and read the demand on the matching line
+\[
+  d_{ij} = \max\bigl\{0,\ \ell_{ij}\, \hat f_L(u_i, \dist_{ij}) + (1 - \ell_{ij})\, \hat f_N(u_i, \min\{\dist_{ij}, 40\})\bigr\}.
+\]
+In Rivemont, 47 clients are loyal wherever we open, 81 never are, and 22 are loyal at some sites only. For those, the address makes the difference between 129 units a week on average and 18.
+
+\subsection{Is it really better?}
+
+One wrong guess sends a client to the wrong line, so we tested the whole chain on clients it had not seen.
+
+\begin{center}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    & Average miss & Median miss & RMSE & Missed by over 50 units \\
+    \midrule
+    Stage 1, one line & 24.6 & 21.0 & 30.9 & 11\% \\
+    Stage 2, loyalty guessed & 18.5 & 7.0 & 34.4 & 14\% \\
+    Stage 2, loyalty known & 7.1 & 5.9 & 9.0 & 0\% \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Stage 2 is usually much closer to the truth, and its typical miss is three times smaller. But it pays for its wrong guesses with a few very large misses, which is why its RMSE is worse. The last row is the most useful one for PackPro. If it knew who will take the card, the average miss would fall to 7.1 units.
+
+\subsection{Optimisation and results}
+
+The optimisation model is the one from Stage 1 with the new demand table. We only added a tie-break. When two plans capture the same demand, a tiny penalty makes the model prefer the cheaper one and the closer stores.
+
+\begin{center}
+  \small
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Site & Format & Cost (\eur) & Clients & Of which loyal & Demand & Filled \\
+    \midrule
+    S03 & Small & 250,000 & 43 & 10 & 2,265 & 64\% \\
+    S05 & Small & 240,000 & 34 & 19 & 3,232 & 86\% \\
+    S08 & Small & 245,000 & 37 & 26 & 4,133 & 100\% \\
+    S09 & Small & 255,000 & 32 & 12 & 2,230 & 65\% \\
+    \midrule
+    Total & & 990,000 & 146 & 67 & 11,860 & \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Four small stores are enough, and the \eur110,000 left in the budget cannot buy a better plan. Loyal clients are 46\% of the clients served and 82\% of the demand. S08 is full almost to the last box, so seven of its neighbours go to S09 instead. Six of them are loyal. The model found on its own that loyal clients barely mind the trip.
+
+\subsection{Difficulties and assumptions}
+
+The hardest part was that loyalty, like demand, depends on a store we have not chosen yet. Predicting every pair solved both problems at once. We keep the assumptions of Stage 1 and add one. We treat the guess of the classifier as certain, although it is wrong for about one client in seven.
+
+\hypertarget{compare}{}
+\section{Comparing the stages}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.96\textwidth]{both_plans}
+  \caption{Both plans. Colours show the loyalty we predict at the store that serves the client.}
+  \label{fig:both}
+\end{figure}
+
+\subsection{What moves on the map}
+
+S03 and S05 stay (Figure~\ref{fig:both}). The small S08 replaces the large S07 in the north east, and S09 opens in the centre to share the work. Of the 136 clients served in both plans, 79 change store.
+
+The surprise is the south west, which loses its store. All 13 clients of S01 would be loyal with S01 next door. Without it, 11 stay loyal and travel, ten of them to S05. The model accepts to lose the other two and spends the money where clients without the card live. These clients are now 17.9 away from their store on average instead of 22.9, while loyal clients go from 19.9 to 27.1. This is bold, but past data supports it. The 58 loyal clients who lived more than 40 away from their store still bought 138 units a week.
+
+\subsection{Where the gain comes from}
+
+We judge both plans with the Stage 2 predictions, as the case suggests. Starting from the Stage 1 plan, which captures 11,552 units, we free one type of decision at a time (Figure~\ref{fig:gain}).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.66\textwidth]{gain}
+  \caption{The extra 308 units a week, decision by decision.}
+  \label{fig:gain}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Assignments bring 145 units.} All of it comes from ten small clients that Stage 1 had written off at zero. In real life they could have walked into the Stage 1 stores without asking us.
+  \item \textbf{Formats bring nothing.} With the Stage 1 addresses, a large S07 is still the right call.
+  \item \textbf{Addresses bring 163 units.} The new ones also work with four small stores, and this is where the saving of \eur105,000 comes from.
+\end{itemize}
+
+Another order could split the gain differently, but the total would stay the same.
+
+\subsection{What the refined predictions are worth}
+
+Stage 1 expected 12,239 units if every client went to its closest site, and Stage 2 expects 12,600. The total rises by only 3\%. What changes is who buys (Figure~\ref{fig:twice}). Stage 1 underrated loyal clients by 15 units on average and overrated the others by 8. It had roughly the right amount of demand and gave it to the wrong people.
+
+\begin{figure}[ht]
+  \begin{minipage}[c]{0.42\textwidth}
+    \includegraphics[width=\textwidth]{seen_twice}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.54\textwidth}
+    \caption{The same 150 clients seen by both stages, each at its closest site. Points above the line were underrated by Stage 1, and points below were overrated.}
+    \label{fig:twice}
+
+    \vspace{0.6em}
+    \normalsize
+    \setlength{\parskip}{0.5em}
+    A gain of 2.7\% may look modest for a second model, a classifier and a new set of stores. We see it as good news. Even with imperfect predictions, the Stage 1 plan reaches 97\% of the demand of the best plan. The better model mostly tells PackPro that it can do slightly more with less money.
+  \end{minipage}
+\end{figure}
+
+\hypertarget{advice}{}
+\section{Our advice to PackPro}
+
+\begin{itemize}
+  \item \textbf{Open S03, S05, S08 and S09, all small.} Keep the remaining \eur110,000.
+  \item \textbf{Open near the clients who would not travel.} Loyal clients come anyway. The others stop buying when the store is far, so they should decide the addresses.
+  \item \textbf{Ask about loyalty before signing a lease.} One more question in the market study, \emph{would you join a loyalty programme}, could improve the predictions more than any model we tried.
+  \item \textbf{Do not hand out cards and wait.} Loyal clients buy more, but they are also bigger. Our data does not say that the card is the reason.
+  \item \textbf{Watch the south west.} The plan relies on loyal clients who accept a long trip. If a competitor opens next door to them, PackPro will miss S01.
+\end{itemize}
+
+\end{document}

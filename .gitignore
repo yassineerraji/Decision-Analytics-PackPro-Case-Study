@@ -1,0 +1,19 @@
+# Course material, not ours to publish
+/context/
+/PackPro/Decision_Analytics_Python_Cheat_Sheet.pdf
+/PackPro/PackPro_Team_Project_Case.pdf
+
+# Python and Jupyter
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.synctex.gz
+
+# System and editor
+.DS_Store
+.vscode/

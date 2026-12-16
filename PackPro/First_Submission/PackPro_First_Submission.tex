@@ -1,0 +1,97 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{titlesec}
+
+\setcounter{secnumdepth}{0}
+\titleformat{\section}{\large\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.3em}
+\setlist{itemsep=0.2em, topsep=0.25em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+
+\newcommand{\dist}{\mathrm{dist}}
+\newcommand{\eur}{\texteuro}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries PackPro: Planning Wholesale Locations in Rivemont}\\[0.4em]
+  {\large First submission}\\[0.7em]
+  Decision Analytics in the AI Era\\[0.2em]
+  Team H: Mia HALLAGE, Adriana RIZK, Toscane CESBRON-DARNAUD, Yassine ERRAJI
+\end{center}
+
+\section{Problem}
+
+PackPro must choose which of the 12 candidate sites to open, the format of each store (small or large), and which store serves each of the 150 potential clients. The goal is to maximise captured weekly demand within a \eur1,100,000 budget and the capacity of each store. Clients may stay unserved. In both stages we first predict demand from the 1,400 historical clients, then use these predictions in the same integer linear program, solved with Gurobi.
+
+\section{Handling distance}
+
+Demand depends on the distance to the serving store, which is itself a decision. Since the sites are fixed, we predict before optimising the demand of each client $i$ at each site $j$
+\[
+  d_{ij} = \max\bigl\{0,\ \hat f(u_i, \dist_{ij})\bigr\}, \qquad \dist_{ij} = |x_i - X_j| + |y_i - Y_j|,
+\]
+where $u_i$ are the characteristics of client $i$. By choosing the assignment, the model also chooses the distance. It stays linear, and negative predictions become zero.
+
+\section{Optimisation model}
+
+Let $I$ be the set of clients ($|I|=150$), $J$ the set of sites ($|J|=12$) and $K=\{S,L\}$ the two formats. A store of format $k$ at site $j$ has opening cost $c_{jk}$ and weekly capacity $Q_{jk}$, and $B$ is the budget. The binary variable $z_{jk}$ equals 1 if site $j$ opens with format $k$, and $a_{ij}$ equals 1 if client $i$ is served by site $j$.
+\begin{align*}
+  \max \quad & \sum_{i \in I} \sum_{j \in J} d_{ij}\, a_{ij} && \text{captured demand} \\
+  \text{s.t.} \quad
+  & \sum_{k \in K} z_{jk} \le 1 \quad \forall j && \text{at most one format per site} \\
+  & \sum_{j \in J} \sum_{k \in K} c_{jk}\, z_{jk} \le B && \text{budget} \\
+  & \sum_{j \in J} a_{ij} \le 1 \quad \forall i && \text{at most one store per client} \\
+  & a_{ij} \le \sum_{k \in K} z_{jk} \quad \forall i, j && \text{only open stores serve clients} \\
+  & \sum_{i \in I} d_{ij}\, a_{ij} \le \sum_{k \in K} Q_{jk}\, z_{jk} \quad \forall j && \text{capacity} \\
+  & z_{jk},\ a_{ij} \in \{0,1\}
+\end{align*}
+
+\section{Stage 1}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item We predict demand from employees, surface, firm age, monthly transactions, purchasing staff and distance. Products purchased and loyalty are excluded because they are unknown for new clients, and coordinates because they refer to other cities.
+  \item The demand model is a linear regression. We compare OLS with Ridge, Lasso and Huber using cross-validated MAE.
+  \item We build $d^{(1)}_{ij}$, solve the model and map the solution.
+\end{enumerate}
+
+\section{Stage 2}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item We compare loyal and non-loyal clients in mean demand, variability and sensitivity to distance.
+  \item We fit one regression per group ($\hat f_L$, $\hat f_N$) and a loyalty classifier $\hat g$ (linear SVM or decision tree), all with the Stage 1 predictors.
+  \item The classifier also depends on distance, so it is applied to each pair as well
+  \[
+    \ell_{ij} = \hat g(u_i, \dist_{ij}), \qquad
+    d^{(2)}_{ij} = \max\bigl\{0,\ \ell_{ij}\, \hat f_L(u_i, \dist_{ij}) + (1 - \ell_{ij})\, \hat f_N(u_i, \dist_{ij})\bigr\}.
+  \]
+  \item We solve the same model with $d^{(2)}$.
+\end{enumerate}
+
+\section{Comparing the stages}
+
+We compare sites, formats and assignments of both solutions. Then, using $d^{(2)}$, we re-optimise one group of decisions at a time.
+\begin{enumerate}[label=(\Alph*), leftmargin=2em]
+  \item Stage 1 sites, formats and assignments kept, with $a_{ij} \le a^{(1)}_{ij}$ so that clients are dropped if a store is over capacity.
+  \item Stage 1 sites and formats kept, assignments re-optimised.
+  \item Stage 1 sites kept, formats and assignments re-optimised.
+  \item Stage 2 solution.
+\end{enumerate}
+The gain $D - A$ splits into assignments ($B-A$), formats ($C-B$) and locations ($D-C$).
+
+\section{Assumptions}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item Demand depends only on the client's characteristics and its distance to the serving store, and stores do not compete.
+  \item PackPro assigns clients, each to at most one store.
+  \item Relationships observed in other markets hold in Rivemont.
+\end{itemize}
+
+\end{document}
