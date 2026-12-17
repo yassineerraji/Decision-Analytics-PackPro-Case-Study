@@ -2,8 +2,6 @@
 /context/
 /archive/
 /images/
-/report/figures/
-/report/*.tex
 /PackPro_Team_H.zip
 
 # Python and Jupyter
