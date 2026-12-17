@@ -3,7 +3,7 @@
 <p align="center"><b>Four students, 150 clients and strong opinions about cardboard boxes.</b></p>
 
 <p align="center">
-  <img src="images/rivemont.gif" width="100%" alt="Animated map of Rivemont. Stage 1 opens stores S01, S03, S05 and S07. Clients then split into loyal and other clients, and Stage 2 opens S03, S05, S08 and S09, which captures 308 more units a week and saves 105,000 euros.">
+  <img src="https://github.com/yassineerraji/Decision-Analytics-PackPro-Case-Study/raw/e4b276e99022ef62f7c2f8661bb0760ba20fe525/images/rivemont.gif" width="100%" alt="Animated map of Rivemont. Stage 1 opens stores S01, S03, S05 and S07. Clients then split into loyal and other clients, and Stage 2 opens S03, S05, S08 and S09, which captures 308 more units a week and saves 105,000 euros.">
 </p>
 
 <p align="center"><sub>These are the real plans from our notebooks. Boxes follow the streets because distance in Rivemont is counted block by block.</sub></p>
@@ -33,8 +33,6 @@ The catch is distance. Clients buy less when the store is far, but nobody knows 
 | Clients served | 138 of 150 | **146 of 150** |
 | Units a week, judged with the Stage 2 predictions | 11,552 | **11,860** |
 
-![Stores opened and clients served in both stages](images/stage_1_and_stage_2_plans.png)
-
 ## How it works
 
 ```mermaid
@@ -53,14 +51,13 @@ We cannot know the distance before choosing a store, but the 12 addresses are fi
 
 | Path | What you will find |
 |---|---|
-| [PackPro_Report.pdf](PackPro/Final_Submission/PackPro_Report.pdf) | The full story in six pages, with our advice to PackPro |
-| [Stage_1.ipynb](PackPro/Final_Submission/Stage_1.ipynb) | Demand regression, optimisation model, first plan and budget analysis |
-| [Stage_2.ipynb](PackPro/Final_Submission/Stage_2.ipynb) | Loyal and other clients, loyalty classifier, new plan and comparison |
-| [First_Submission](PackPro/First_Submission) | The method we planned before writing any code |
-| [data](PackPro/data) | Past clients, potential clients and candidate sites |
-| [make_gif.py](images/make_gif.py) | The script that draws the animation from the Stage 2 notebook |
+| [PackPro_Report.pdf](report/PackPro_Report.pdf) | The full story in five pages, with our advice to PackPro |
+| [Stage_1.ipynb](notebooks/Stage_1.ipynb) | Demand regression, optimisation model, first plan and budget analysis |
+| [Stage_2.ipynb](notebooks/Stage_2.ipynb) | Loyal and other clients, loyalty classifier, new plan and comparison |
+| [plots.py](notebooks/plots.py) | The charts, kept apart so that the notebooks stay focused on the reasoning |
+| [data](data) | Past clients, potential clients and candidate sites |
 
-Each notebook runs on its own and starts with a clickable table of contents.
+Each notebook runs on its own, as long as `plots.py` stays next to it, and starts with a clickable table of contents.
 
 ## Run it
 
@@ -68,7 +65,7 @@ With Python 3.11, from the root of the repository
 
 ```bash
 pip install -r requirements.txt
-jupyter notebook PackPro/Final_Submission
+jupyter notebook notebooks
 ```
 
 The free licence that comes with `gurobipy` is enough. It allows 2,000 variables and 2,000 constraints, and our model stays just below both limits. Each notebook runs in a few seconds.
