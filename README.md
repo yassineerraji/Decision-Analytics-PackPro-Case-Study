@@ -1,12 +1,8 @@
 <h1 align="center">PackPro in Rivemont</h1>
 
-<p align="center"><b>Four students, 150 clients and strong opinions about cardboard boxes.</b></p>
-
 <p align="center">
   <img src="https://github.com/yassineerraji/Decision-Analytics-PackPro-Case-Study/raw/e4b276e99022ef62f7c2f8661bb0760ba20fe525/images/rivemont.gif" width="100%" alt="Animated map of Rivemont. Stage 1 opens stores S01, S03, S05 and S07. Clients then split into loyal and other clients, and Stage 2 opens S03, S05, S08 and S09, which captures 308 more units a week and saves 105,000 euros.">
 </p>
-
-<p align="center"><sub>These are the real plans from our notebooks. Boxes follow the streets because distance in Rivemont is counted block by block.</sub></p>
 
 ## The question
 
