@@ -20,7 +20,7 @@ The catch is distance. Clients buy less when the store is far, but nobody knows 
 
 **2. The last euros buy very little.** In Stage 1, €735,000 already captures 97% of the demand that the full budget can reach.
 
-**3. The best investment may be a question.** Knowing in advance who will join the loyalty programme would cut our average prediction error from 18.5 units a week to 7.1. No model we tried comes close to that.
+**3. The best investment may be a question.** Knowing in advance who will join the loyalty programme would cut our average prediction error from 18.5 units a week to 7.1. No model we tried comes close to that. A yes in a survey is not yet a card, but it is a good start.
 
 ## Two stages, two plans
 

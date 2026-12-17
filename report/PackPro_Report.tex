@@ -53,7 +53,7 @@ PackPro sells boxes, tape and labels to small and medium-sized businesses, who c
 
 Any shopkeeper would recognise the difficulty. Clients buy less when the store is far, but we only know how far it is once we have chosen the store. We answer in two stages, with the help of 1,400 past clients from other cities. Stage 1 fits one demand model for everyone and Stage 2 separates loyal clients from the others. The notebooks hold the full code.
 
-\textbf{Our recommendation is to open S03, S05, S08 and S09, all as small stores.} The plan costs \eur990,000, serves 146 clients and captures about 11,860 units a week. That is 2.7\% more demand than the Stage 1 plan for \eur105,000 less.
+\textbf{Our recommendation is to open S03, S05, S08 and S09, all as small stores.} The plan costs \eur990,000, serves 146 clients and captures about 11,860 units a week. With our Stage 2 predictions, that is 2.7\% more demand than the Stage 1 plan for \eur105,000 less.
 
 \hypertarget{one}{}
 \section{Stage 1. One demand model for every client}
@@ -93,7 +93,7 @@ The plan opens S01, S03 and S05 as small stores and S07 as a large one (Figure~\
 
 \begin{itemize}
   \item \textbf{Nobody is sent to a second choice.} Every served client goes to its nearest open store.
-  \item \textbf{The 12 clients left out are too small, not too far.} They have 43 employees on average against 245 for the others, and some sit right next to S03. The model expects them to buy nothing.
+  \item \textbf{Most of the 12 clients left out are too small, not too far.} They have 43 employees on average against 245 for the others, and some sit right next to S03. Eleven of them would buy nothing at any of the 12 sites.
   \item \textbf{The last euros buy very little.} Three small stores for \eur735,000 already capture 97\% of this demand. With \eur990,000, S08 and S09 could replace S01 and S07 for a loss of only 70 units a week.
 \end{itemize}
 
@@ -133,11 +133,11 @@ The card explains the two clouds (Figure~\ref{fig:groups}, left). Loyal clients 
 \pagebreak
 \subsection{One regression per group}
 
-We fit the Stage 1 regression on each group. For clients without the card, demand falls fast and then stays near zero, which a straight line cannot follow. We therefore stop counting distance at 40 for this group. Its average miss goes from 8.95 units to 7.25, and any cutoff between 35 and 45 does almost as well. The cutoff does not help with loyal clients, so they keep the straight line and an average miss of 7.32. This is the one thing we added to the prediction method of our first submission.
+We fit the Stage 1 regression on each group. For clients without the card, demand falls fast and then stays near zero, which a straight line cannot follow. We therefore stop counting distance at 40 for this group. Its average miss goes from 8.95 units to 7.25, and any cutoff between 35 and 45 does almost as well. We chose it on the same past clients we test on, so our errors may look slightly too good, but with such a flat result the risk is small. The cutoff does not help with loyal clients, so they keep the straight line and an average miss of 7.32. This is the one thing we added to the prediction method of our first submission.
 
 \subsection{Guessing who will take the card}
 
-New clients have no card yet, so a classifier has to guess. A linear SVM is right for 85.7\% of past clients it has not seen. Decision trees of depth 2 to 5 stay between 80.9\% and 83.6\%, and always answering \emph{not loyal} gives 53.6\%. We chose the SVM for its accuracy and because it always takes distance into account, while our tree of depth 3 ignores it.
+New clients have no card yet, so a classifier has to guess. A linear SVM is right for 85.7\% of past clients it has not seen. Decision trees of depth 2 to 5 stay between 80.9\% and 83.6\%, and always answering \emph{not loyal} gives 53.6\%. We chose the SVM for its accuracy and because ours uses distance, while our tree of depth 3 ignores it.
 
 Loyalty depends on distance as well, so we treat it like demand. We guess the loyalty $\ell_{ij}$ of every pair and read the demand on the matching line
 \[
@@ -162,7 +162,7 @@ One wrong guess sends a client to the wrong line, so we tested the whole chain o
   \end{tabular}
 \end{center}
 
-Stage 2 is usually much closer to the truth, and its typical miss is three times smaller. But it pays for its wrong guesses with a few very large misses, which is why its RMSE is worse. The last row is the most useful one for PackPro. If it knew who will take the card, the average miss would fall to 7.1 units.
+Negative predictions count as zero here, which is why Stage 1 shows 24.6 and not 25.35. Stage 2 is usually much closer to the truth, and its typical miss is three times smaller. But it pays for its wrong guesses with very large misses for one client in seven, which is why its RMSE is worse. The last row is the most useful one for PackPro. If it knew who will take the card, the average miss would fall to 7.1 units.
 
 \subsection{Optimisation and results}
 
@@ -195,7 +195,7 @@ The hardest part was that loyalty, like demand, depends on a store we have not c
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=0.84\textwidth]{both_plans}
+  \includegraphics[width=0.81\textwidth]{both_plans}
   \caption{Both plans. Colours show the loyalty we predict at the store that serves the client.}
   \label{fig:both}
 \end{figure}
@@ -204,11 +204,11 @@ The hardest part was that loyalty, like demand, depends on a store we have not c
 
 S03 and S05 stay (Figure~\ref{fig:both}). The small S08 replaces the large S07 in the north east, and S09 opens in the centre to share the work. Of the 136 clients served in both plans, 79 change store.
 
-The surprise is the south west, which loses its store. All 13 clients of S01 would be loyal with S01 next door. Without it, 11 stay loyal and travel, ten of them to S05. The model accepts to lose the other two and spends the money where clients without the card live. These clients are now 17.9 away from their store on average instead of 22.9, while loyal clients go from 19.9 to 27.1. This is bold, but the 58 past loyal clients who lived more than 40 away still bought 138 units a week.
+The surprise is the south west, which loses its store. All 13 clients of S01 would be loyal with S01 next door. Without it, 11 stay loyal and travel, ten of them to S05. The other two are now too far to take the card. They are still served at S03 but buy far less. The model accepts this and spends the money where clients without the card live. Those clients are now 17.9 away from their store on average instead of 22.9, while loyal clients go from 19.9 to 27.1. This is bold, but the 58 past loyal clients more than 40 away still bought 138 units a week.
 
 \subsection{Where the gain comes from}
 
-We judge both plans with the Stage 2 predictions, as the case suggests. Starting from the Stage 1 plan, which captures 11,552 units, we free one type of decision at a time (Figure~\ref{fig:worth}, right).
+We judge both plans with the Stage 2 predictions, as the case suggests. Starting from the Stage 1 plan, which captures 11,552 units, we free one type of decision at a time (Figure~\ref{fig:worth}, right). This plan still fits in its stores with the new predictions, so no client has to be dropped.
 
 \begin{itemize}
   \item \textbf{Assignments bring 145 units.} All of it comes from ten small clients that Stage 1 had written off at zero. In real life they could have walked into the Stage 1 stores without asking us.
@@ -227,7 +227,7 @@ Another order could split the gain differently, but the total would stay the sam
   \begin{minipage}[c]{0.60\textwidth}
     \includegraphics[width=\textwidth]{gain}
   \end{minipage}
-  \caption{The same 150 clients seen by both stages at their closest site (left) and where the 308 extra units come from (right).}
+  \caption{The 150 clients at their closest site in both stages (left) and the source of the 308 extra units (right).}
   \label{fig:worth}
 \end{figure}
 
@@ -241,7 +241,7 @@ A gain of 2.7\% may look modest. We see it as good news. Even with imperfect pre
 \begin{itemize}
   \item \textbf{Open S03, S05, S08 and S09, all small.} Keep the remaining \eur110,000.
   \item \textbf{Open near the clients who would not travel.} Loyal clients come anyway. The others stop buying when the store is far, so they should decide the addresses.
-  \item \textbf{Ask about loyalty before signing a lease.} One more question in the market study, \emph{would you join a loyalty programme}, could improve the predictions more than any model we tried.
+  \item \textbf{Ask about loyalty before signing a lease.} One more question in the market study, \emph{would you join a loyalty programme}, could help more than any model we tried, even if a yes is not yet a card.
   \item \textbf{Do not hand out cards and wait.} Loyal clients buy more, but they are also bigger. Our data does not say that the card is the reason.
   \item \textbf{Watch the south west.} The plan relies on loyal clients who accept a long trip. If a competitor opens next door to them, PackPro will miss S01.
 \end{itemize}
